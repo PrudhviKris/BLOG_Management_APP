@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlogHub Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: #f5f7fb;
+            color: #172033;
+        }
+
+        .app { min-height: 100vh; }
+
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 250px;
+            padding: 28px 18px;
+            background: #111827;
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            padding: 0 12px 30px;
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .brand span { color: #8b5cf6; }
+
+        .nav-title {
+            padding: 0 12px 10px;
+            color: #9ca3af;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav a {
+            display: block;
+            margin-bottom: 4px;
+            padding: 12px;
+            border-radius: 10px;
+            color: #d1d5db;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: #1f2937;
+            color: white;
+        }
+
+        .profile {
+            margin-top: auto;
+            padding: 14px;
+            border-radius: 12px;
+            background: #1f2937;
+        }
+
+        .profile-name { font-weight: 700; }
+
+        .profile-email {
+            margin-top: 4px;
+            color: #9ca3af;
+            font-size: 12px;
+            word-break: break-word;
+        }
+
+        .logout-button {
+            width: 100%;
+            margin-top: 12px;
+            padding: 9px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #374151;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .logout-button:hover {
+            background: #4b5563;
+        }
+
+
+        .main {
+            width: calc(100% - 250px);
+            margin-left: 250px;
+            padding: 34px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            margin-bottom: 6px;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        .auth-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .notification-wrap {
+            position: relative;
+            display: none;
+        }
+        .menu-notification-badge {
+            margin-left: auto;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #notifications {
+            scroll-margin-top: 24px;
+        }
+
+
+        .notification-bell {
+            position: relative;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border-radius: 12px;
+            background: white;
+            color: #172033;
+            border: 1px solid #e1e6ef;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .05);
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .notification-bell:hover {
+            background: #f8fafc;
+            opacity: 1;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: white;
+            border: 2px solid #f5f7fb;
+            font-size: 10px;
+            font-weight: 800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-dropdown {
+            position: absolute;
+            top: 54px;
+            right: 0;
+            width: 360px;
+            max-height: 470px;
+            overflow: hidden;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, .16);
+            display: none;
+            z-index: 100;
+        }
+
+        .notification-dropdown.show {
+            display: block;
+        }
+
+        .notification-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 18px;
+            border-bottom: 1px solid #eef1f5;
+        }
+
+        .notification-header h3 {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .notification-header span {
+            color: #7c3aed;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .notification-list {
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            display: flex;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid #f0f2f6;
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        .notification-item:hover {
+            background: #f8fafc;
+        }
+
+        .notification-item.unread {
+            background: #faf7ff;
+        }
+
+        .notification-item.unread .notification-message {
+            font-weight: 800;
+            color: #172033;
+        }
+
+        .notification-icon {
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: #f1ecff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .notification-content {
+            min-width: 0;
+        }
+
+        .notification-message {
+            color: #374151;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .notification-time {
+            margin-top: 4px;
+            color: #9ca3af;
+            font-size: 11px;
+        }
+
+        .notification-empty {
+            padding: 30px 18px;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 13px;
+        }
+
+        .notification-panel {
+            margin-top: 22px;
+            margin-bottom: 22px;
+        }
+
+        .notification-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .notification-panel-head h2 {
+            margin: 0 0 5px;
+            font-size: 18px;
+        }
+
+        .notification-panel-head p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .notification-panel-count {
+            color: #7c3aed;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .notification-panel-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .notification-panel-list .notification-item {
+            border: 1px solid #eef1f5;
+            border-radius: 12px;
+            border-bottom: 1px solid #eef1f5;
+        }
+
+        @media (max-width: 700px) {
+            .notification-dropdown {
+                position: fixed;
+                top: 76px;
+                right: 16px;
+                left: 16px;
+                width: auto;
+            }
+
+            .topbar-actions {
+                align-items: flex-end;
+            }
+        }
+
+        input {
+            width: 150px;
+            padding: 10px 12px;
+            border: 1px solid #d8dee9;
+            border-radius: 9px;
+            outline: none;
+        }
+
+        button {
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 15px;
+            background: #7c3aed;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { opacity: .9; }
+
+        .error {
+            display: none;
+            margin-bottom: 18px;
+            padding: 12px 15px;
+            border-radius: 10px;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .card,
+        .panel {
+            background: white;
+            border: 1px solid #e8ebf2;
+            box-shadow: 0 5px 18px rgba(15, 23, 42, .04);
+        }
+
+        .card {
+            padding: 20px;
+            border-radius: 16px;
+        }
+
+        .card-label {
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .card-value {
+            margin-top: 8px;
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .panel {
+            padding: 22px;
+            border-radius: 16px;
+        }
+
+        .panel h2 {
+            margin: 0 0 5px;
+            font-size: 18px;
+        }
+
+        .panel-subtitle {
+            margin-bottom: 20px;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 300px;
+        }
+
+        .posts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .post-card {
+            overflow: hidden;
+            border: 1px solid #e8ebf2;
+            border-radius: 14px;
+            background: white;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+        .post-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, .1);
+        }
+
+        .post-image,
+        .post-placeholder {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .post-placeholder {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #eef2f7;
+            color: #7c8799;
+            font-size: 42px;
+        }
+
+        .post-card-body { padding: 16px; }
+
+        .post-title {
+            overflow: hidden;
+            margin-bottom: 7px;
+            font-size: 16px;
+            font-weight: 800;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .post-preview {
+            height: 40px;
+            overflow: hidden;
+            margin-bottom: 13px;
+            color: #6b7280;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .post-stats {
+            display: flex;
+            gap: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .empty {
+            padding: 30px 0;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            padding: 30px;
+            background: rgba(15, 23, 42, .68);
+            overflow-y: auto;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .modal-content {
+            position: relative;
+            width: min(950px, 100%);
+            margin: auto;
+            overflow: hidden;
+            border-radius: 18px;
+            background: white;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 2;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 50%;
+            background: rgba(17, 24, 39, .8);
+            font-size: 24px;
+        }
+
+        .modal-image {
+            display: block;
+            width: 100%;
+            max-height: 430px;
+            object-fit: cover;
+        }
+
+        .modal-body { padding: 26px; }
+
+        .modal-date {
+            margin-bottom: 6px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+
+        .modal-body h2 {
+            margin: 0 0 12px;
+            font-size: 28px;
+        }
+
+        .modal-stats {
+            display: flex;
+            gap: 18px;
+            margin-bottom: 18px;
+            font-weight: 700;
+        }
+
+        .modal-content-text {
+            margin: 0;
+            color: #374151;
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+
+        .detail-columns {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 25px;
+            margin-top: 28px;
+        }
+
+        .detail-columns h3 {
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .activity-item {
+            margin-bottom: 8px;
+            padding: 11px;
+            border: 1px solid #edf0f5;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .activity-time {
+            display: block;
+            margin-top: 4px;
+            color: #9ca3af;
+            font-size: 11px;
+        }
+
+        @media (max-width: 1050px) {
+            .cards { grid-template-columns: repeat(2, 1fr); }
+            .grid { grid-template-columns: 1fr; }
+            .posts-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 750px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+            }
+
+            .main {
+                width: 100%;
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .topbar {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .auth-controls {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            input { width: 100%; }
+            .cards,
+            .posts-grid { grid-template-columns: 1fr; }
+            .detail-columns { grid-template-columns: 1fr; }
+            .modal { padding: 10px; }
+            .modal-body { padding: 18px; }
+        }
+
+        /* =========================================================
+           CREATE / SCHEDULE POST
+           ========================================================= */
+        .create-post-panel {
+            margin-bottom: 22px;
+        }
+
+        .create-post-form {
+            display: grid;
+            gap: 14px;
+        }
+
+        .create-post-form input[type="text"],
+        .create-post-form textarea,
+        .create-post-form input[type="date"],
+        .create-post-form input[type="time"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #d8dee9;
+            border-radius: 9px;
+            font: inherit;
+            box-sizing: border-box;
+        }
+
+        .create-post-form textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        .publish-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .publish-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border: 1px solid #d8dee9;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .publish-option input {
+            width: auto;
+            margin: 0;
+        }
+
+        #scheduleFields {
+            display: none;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        #scheduleFields input {
+            flex: 1 1 180px;
+        }
+
+        .create-post-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand">Blog<span>Hub</span></div>
+
+        <div class="nav-title">Menu</div>
+
+        <nav class="nav">
+            <a href="/dashboard" class="active">📊 Dashboard</a>
+            <a href="#notifications" onclick="scrollToNotifications(event)">
+                🔔 Notifications
+                <span class="menu-notification-badge" id="menuNotificationBadge" style="display:none;">0</span>
+            </a>
+            <a href="/ai">🤖 AI Chat</a>
+            <a href="/faqs">❓ FAQs</a>
+            <a href="/docs">📝 API Documentation</a>
+        </nav>
+
+        <div class="profile">
+            <div class="profile-name" id="sidebarUser">Not logged in</div>
+            <div class="profile-email" id="sidebarEmail"></div>
+            <button class="logout-button" id="logoutButton" onclick="logout()" style="display:none;">Logout</button>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div>
+                <div class="eyebrow">Personal Analytics</div>
+                <h1 id="welcome">Welcome to your dashboard 👋</h1>
+            </div>
+
+            <div class="topbar-actions">
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <a href="/ai" style="text-decoration:none;"><button type="button">🤖 AI Chat</button></a>
+                    <a href="/faqs" style="text-decoration:none;"><button type="button">❓ FAQs</button></a>
+                </div>
+                <div class="notification-wrap" id="notificationWrap">
+                    <button class="notification-bell" id="notificationBell" onclick="toggleNotifications()" aria-label="Notifications">
+                        🔔
+                        <span class="notification-badge" id="notificationBadge">0</span>
+                    </button>
+
+                    <div class="notification-dropdown" id="notificationDropdown">
+                        <div class="notification-header">
+                            <h3>Notifications</h3>
+                            <span id="dropdownNotificationCount">0 unread</span>
+                        </div>
+                        <div class="notification-list" id="notificationList">
+                            <div class="notification-empty">No notifications yet.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="auth-controls" id="authControls">
+
+                    <input id="username" placeholder="Username">
+
+                    <input
+                        id="password"
+                        type="password"
+                        placeholder="Password"
+                    >
+
+                    <button onclick="loginAndLoad()">
+                        Login
+                    </button>
+
+                    <div class="auth-divider">
+                        <span>OR</span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="google-login-btn"
+                        onclick="loginWithGoogle()"
+                    >
+                        Continue with Google
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+        <div id="error" class="error"></div>
+
+        <section class="cards">
+            <div class="card">
+                <div class="card-label">📝 Total Posts</div>
+                <div class="card-value" id="totalPosts">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">💬 Comments Made</div>
+                <div class="card-value" id="totalComments">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">❤️ Likes Received</div>
+                <div class="card-value" id="totalLikes">0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">👁 Total Views</div>
+                <div class="card-value" id="totalViews">0</div>
+            </div>
+        </section>
+
+        <section class="grid">
+            <div class="panel">
+                <h2>Likes & Comments</h2>
+                <div class="panel-subtitle">Engagement across your posts</div>
+                <div class="chart-wrap">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Likes Distribution</h2>
+                <div class="panel-subtitle">Likes received by post</div>
+                <div class="chart-wrap">
+                    <canvas id="likesChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel notification-panel" id="notifications">
+            <div class="notification-panel-head">
+                <div>
+                    <h2>Notifications</h2>
+                    <p>Your recent likes, comments and subscription activity</p>
+                </div>
+                <div class="notification-panel-count" id="notificationPanelCount">0 unread</div>
+            </div>
+            <div class="notification-panel-list" id="notificationPanelList">
+                <div class="notification-empty">Log in to see your notifications.</div>
+            </div>
+        </section>
+
+
+        
+        <!-- CREATE POST -->
+        <section class="panel create-post-panel">
+            <h2>Create New Post</h2>
+            <p class="panel-subtitle">
+                Write your post and choose whether to publish it now, save it as a draft, or schedule it for later.
+            </p>
+
+            <form id="createPostForm" class="create-post-form">
+                <input
+                    id="postTitle"
+                    type="text"
+                    placeholder="Post title"
+                    minlength="3"
+                    maxlength="200"
+                    required
+                >
+
+                <textarea
+                    id="postContent"
+                    placeholder="Write your post content..."
+                    required
+                ></textarea>
+
+                <input
+                    id="postImage"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                >
+
+                <div class="publish-options">
+                    <label class="publish-option">
+                        <input
+                            type="radio"
+                            name="publishOption"
+                            value="1"
+                            checked
+                        >
+                        Publish Now
+                    </label>
+
+                    <label class="publish-option">
+                        <input
+                            type="radio"
+                            name="publishOption"
+                            value="2"
+                        >
+                        Save as Draft
+                    </label>
+
+                    <label class="publish-option">
+                        <input
+                            type="radio"
+                            name="publishOption"
+                            value="3"
+                        >
+                        Schedule Post
+                    </label>
+                </div>
+
+                <div id="scheduleFields">
+                    <input id="scheduleDate" type="date">
+                    <input id="scheduleTime" type="time">
+                </div>
+
+                <div class="create-post-actions">
+                    <button type="submit" id="createPostButton">
+                        Create Post
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Your Posts</h2>
+            <div class="panel-subtitle">Select a post to see the full post, photo, likes and comments</div>
+            <div id="postsGrid" class="posts-grid"></div>
+            <div id="emptyPosts" class="empty" style="display:none;">You haven't created any posts yet.</div>
+        </section>
+    </main>
+</div>
+
+<div id="postModal" class="modal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closePost()">×</button>
+
+        <img id="modalImage" class="modal-image" style="display:none;" alt="Post image">
+
+        <div class="modal-body">
+            <div class="modal-date" id="modalDate"></div>
+            <h2 id="modalTitle"></h2>
+
+            <div class="modal-stats">
+                <span id="modalLikes"></span>
+                <span id="modalCommentsCount"></span>
+            </div>
+
+            <p id="modalContent" class="modal-content-text"></p>
+
+            <div class="detail-columns">
+                <div>
+                    <h3>❤️ Liked By</h3>
+                    <div id="likeUsers"></div>
+                </div>
+
+                <div>
+                    <h3>💬 Comments</h3>
+                    <div id="comments"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let engagementChart;
+    let likesChart;
+
+    function showError(message) {
+        const error = document.getElementById("error");
+        error.textContent = message;
+        error.style.display = "block";
+    }
+
+    function clearError() {
+        const error = document.getElementById("error");
+        error.textContent = "";
+        error.style.display = "none";
+    }
+
+    async function loginAndLoad() {
+        clearError();
+
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+
+        if (!username || !password) {
+            showError("Enter your username and password.");
+            return;
+        }
+
+        const form = new URLSearchParams();
+        form.append("username", username);
+        form.append("password", password);
+        form.append("grant_type", "password");
+
+        try {
+            const response = await fetch("/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: form
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Login failed.");
+            }
+
+            localStorage.setItem("blog_access_token", data.access_token);
+            await loadDashboard(data.access_token);
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    function notificationIcon(type) {
+        if (type === "like") return "❤️";
+        if (type === "comment") return "💬";
+        if (type === "subscription") return "⭐";
+        return "🔔";
+    }
+
+    function formatNotificationTime(value) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+
+        const now = new Date();
+        const seconds = Math.floor((now - date) / 1000);
+
+        if (seconds < 60) return "Just now";
+
+        const minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+
+        const hours = Math.floor(minutes / 60);
+        if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+
+        const days = Math.floor(hours / 24);
+        if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+
+        return date.toLocaleString();
+    }
+
+    function renderNotificationItem(notification, compact = false) {
+        const item = document.createElement("div");
+        item.className = `notification-item${notification.is_read ? "" : " unread"}`;
+        item.dataset.notificationId = notification.id;
+
+        item.innerHTML = `
+            <div class="notification-icon">${notificationIcon(notification.notification_type)}</div>
+            <div class="notification-content">
+                <div class="notification-message">${escapeHtml(notification.message)}</div>
+                <div class="notification-time">${escapeHtml(formatNotificationTime(notification.created_at))}</div>
+            </div>
+        `;
+
+        item.addEventListener("click", async () => {
+            if (!notification.is_read) {
+                await markNotificationAsRead(notification.id);
+            }
+        });
+
+        return item;
+    }
+
+    async function loadNotifications() {
+        const token = localStorage.getItem("blog_access_token");
+
+        if (!token) {
+            resetNotifications();
+            return;
+        }
+
+        try {
+            const [notificationsResponse, countResponse] = await Promise.all([
+                fetch("/notifications", {
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                }),
+                fetch("/notifications/unread-count", {
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                })
+            ]);
+
+            const notificationsData = await notificationsResponse.json();
+            const countData = await countResponse.json();
+
+            if (!notificationsResponse.ok) {
+                throw new Error(notificationsData.detail || "Unable to load notifications.");
+            }
+
+            if (!countResponse.ok) {
+                throw new Error(countData.detail || "Unable to load notification count.");
+            }
+
+            renderNotifications(notificationsData);
+            updateNotificationCount(countData.unread_count || 0);
+        } catch (error) {
+            console.error("Notification loading failed:", error);
+            resetNotifications("Unable to load notifications.");
+        }
+    }
+
+    function renderNotifications(notifications) {
+        const dropdown = document.getElementById("notificationList");
+        const panel = document.getElementById("notificationPanelList");
+
+        dropdown.innerHTML = "";
+        panel.innerHTML = "";
+
+        if (!notifications.length) {
+            dropdown.innerHTML = '<div class="notification-empty">No notifications yet.</div>';
+            panel.innerHTML = '<div class="notification-empty">You are all caught up.</div>';
+            return;
+        }
+
+        notifications.forEach(notification => {
+            dropdown.appendChild(renderNotificationItem(notification, true));
+            panel.appendChild(renderNotificationItem(notification));
+        });
+    }
+
+    function updateMenuNotificationCount(count) {
+        const badge = document.getElementById("menuNotificationBadge");
+
+        if (!badge) return;
+
+        if (count > 0) {
+            badge.textContent = count > 99 ? "99+" : count;
+            badge.style.display = "inline-flex";
+        } else {
+            badge.style.display = "none";
+        }
+    }
+
+    function scrollToNotifications(event) {
+        event.preventDefault();
+
+        const section = document.getElementById("notifications");
+
+        if (section) {
+            section.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+
+        document.querySelectorAll(".nav a").forEach(link => {
+            link.classList.remove("active");
+        });
+
+        event.currentTarget.classList.add("active");
+    }
+
+    function updateNotificationCount(count) {
+        const badge = document.getElementById("notificationBadge");
+        const dropdownCount = document.getElementById("dropdownNotificationCount");
+        const panelCount = document.getElementById("notificationPanelCount");
+
+        if (count > 0) {
+            badge.textContent = count > 99 ? "99+" : count;
+            badge.style.display = "flex";
+        } else {
+            badge.style.display = "none";
+        }
+
+        dropdownCount.textContent = `${count} unread`;
+        panelCount.textContent = `${count} unread`;
+
+        updateMenuNotificationCount(count);
+    }
+
+    function resetNotifications(message = "Log in to see your notifications.") {
+        document.getElementById("notificationList").innerHTML =
+            `<div class="notification-empty">${escapeHtml(message)}</div>`;
+
+        document.getElementById("notificationPanelList").innerHTML =
+            `<div class="notification-empty">${escapeHtml(message)}</div>`;
+
+        updateNotificationCount(0);
+        document.getElementById("notificationWrap").style.display = "none";
+        document.getElementById("notificationDropdown").classList.remove("show");
+    }
+
+     async function toggleNotifications() {
+    const dropdown = document.getElementById("notificationDropdown");
+    const opening = !dropdown.classList.contains("show");
+
+    dropdown.classList.toggle("show");
+
+    if (!opening) {
+        return;
+    }
+
+    const unreadItems = Array.from(
+        document.querySelectorAll("#notificationList .notification-item.unread")
+    );
+
+    const notificationIds = unreadItems
+        .map(item => Number(item.dataset.notificationId))
+        .filter(id => Number.isInteger(id));
+
+    if (notificationIds.length === 0) {
+        updateNotificationCount(0);
+        return;
+    }
+
+    
+    updateNotificationCount(0);
+
+    unreadItems.forEach(item => {
+        item.classList.remove("unread");
+    });
+
+    document
+        .querySelectorAll("#notificationPanelList .notification-item.unread")
+        .forEach(item => {
+            item.classList.remove("unread");
+        });
+
+    const token = localStorage.getItem("blog_access_token");
+
+    if (!token) {
+        return;
+    }
+
+    try {
+        for (const notificationId of notificationIds) {
+
+            const response = await fetch(
+                `/notifications/${notificationId}/read`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                console.error(
+                    `Failed to mark notification ${notificationId} as read`
+                );
+            }
+        }
+
+        
+        const countResponse = await fetch(
+            "/notifications/unread-count",
+            {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            }
+        );
+
+        if (countResponse.ok) {
+            const countData = await countResponse.json();
+
+            updateNotificationCount(
+                countData.unread_count || 0
+            );
+        }
+
+    } catch (error) {
+        console.error(
+            "Notification read error:",
+            error
+        );
+    }
+}
+
+    async function markVisibleNotificationsAsRead(notificationIds) {
+        const token = localStorage.getItem("blog_access_token");
+
+        if (!token || !notificationIds.length) {
+            return;
+        }
+
+        try {
+            const results = await Promise.all(
+                notificationIds.map(notificationId =>
+                    fetch(`/notifications/${notificationId}/read`, {
+                        method: "PATCH",
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    })
+                )
+            );
+
+            const failed = results.some(response => !response.ok);
+
+            if (failed) {
+                console.error("One or more notifications could not be marked as read.");
+            }
+
+            await loadNotifications();
+        } catch (error) {
+            console.error("Unable to mark notifications as read:", error);
+        }
+    }
+
+    async function markNotificationAsRead(notificationId) {
+        const token = localStorage.getItem("blog_access_token");
+
+        if (!token) return;
+
+        try {
+            const response = await fetch(`/notifications/${notificationId}/read`, {
+                method: "PATCH",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                return;
+            }
+
+            await loadNotifications();
+        } catch (error) {
+            console.error("Unable to mark notification as read:", error);
+        }
+    }
+
+
+    function logout() {
+        localStorage.removeItem("blog_access_token");
+
+        document.getElementById("sidebarUser").textContent = "Not logged in";
+        document.getElementById("sidebarEmail").textContent = "";
+        document.getElementById("logoutButton").style.display = "none";
+        document.getElementById("authControls").style.display = "flex";
+
+        document.getElementById("welcome").textContent =
+            "Welcome to your dashboard 👋";
+
+        document.getElementById("totalPosts").textContent = "0";
+        document.getElementById("totalComments").textContent = "0";
+        document.getElementById("totalLikes").textContent = "0";
+        document.getElementById("totalViews").textContent = "0";
+
+        document.getElementById("postsGrid").innerHTML = "";
+        document.getElementById("emptyPosts").style.display = "none";
+
+        resetNotifications();
+
+        if (engagementChart) {
+            engagementChart.destroy();
+            engagementChart = null;
+        }
+
+        if (likesChart) {
+            likesChart.destroy();
+            likesChart = null;
+        }
+
+        clearError();
+    }
+
+    async function loadDashboard(token = localStorage.getItem("blog_access_token")) {
+        if (!token) return;
+
+        try {
+            const response = await fetch("/user/dashboard", {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Unable to load dashboard.");
+            }
+
+            renderDashboard(data);
+        } catch (error) {
+            localStorage.removeItem("blog_access_token");
+            showError(error.message);
+        }
+    }
+
+    async function renderDashboard(data) {
+        document.getElementById("welcome").textContent =
+            `Welcome back, ${data.user.username} 👋`;
+
+        document.getElementById("sidebarUser").textContent =
+            data.user.username;
+
+        document.getElementById("sidebarEmail").textContent =
+            data.user.email;
+
+        document.getElementById("logoutButton").style.display = "block";
+        document.getElementById("authControls").style.display = "none";
+        document.getElementById("notificationWrap").style.display = "block";
+
+        document.getElementById("totalPosts").textContent =
+            data.statistics.total_posts;
+
+        document.getElementById("totalComments").textContent =
+            data.statistics.total_comments;
+
+        document.getElementById("totalLikes").textContent =
+            data.statistics.total_likes_received;
+
+        document.getElementById("totalViews").textContent =
+            data.statistics.total_views;
+
+        renderCharts(data.post_analytics);
+        renderPosts(data.post_analytics);
+        await loadNotifications();
+    }
+
+    function renderCharts(posts) {
+        const labels = posts.map(post => post.title);
+        const likes = posts.map(post => post.likes);
+        const comments = posts.map(post => post.comments);
+
+        if (engagementChart) engagementChart.destroy();
+        if (likesChart) likesChart.destroy();
+
+        engagementChart = new Chart(
+            document.getElementById("engagementChart"),
+            {
+                type: "bar",
+                data: {
+                    labels,
+                    datasets: [
+                        { label: "Likes", data: likes },
+                        { label: "Comments", data: comments }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            }
+        );
+
+        likesChart = new Chart(
+            document.getElementById("likesChart"),
+            {
+                type: "doughnut",
+                data: {
+                    labels,
+                    datasets: [
+                        { label: "Likes", data: likes }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            }
+        );
+    }
+
+    function renderPosts(posts) {
+        const grid = document.getElementById("postsGrid");
+        const empty = document.getElementById("emptyPosts");
+
+        grid.innerHTML = "";
+
+        if (!posts.length) {
+            empty.style.display = "block";
+            return;
+        }
+
+        empty.style.display = "none";
+
+        posts.forEach(post => {
+            const card = document.createElement("article");
+            card.className = "post-card";
+
+            const image = post.image
+                ? `<img class="post-image" src="${escapeAttribute(post.image)}" alt="${escapeAttribute(post.title)}">`
+                : `<div class="post-placeholder">📝</div>`;
+
+            card.innerHTML = `
+                ${image}
+                <div class="post-card-body">
+                    <div class="post-title">${escapeHtml(post.title)}</div>
+                    <div class="post-preview">Open this post to see its content, likes and comments.</div>
+                    <div class="post-stats">
+                        <span>❤️ ${post.likes}</span>
+                        <span>💬 ${post.comments}</span>
+                    </div>
+                </div>
+            `;
+
+            card.addEventListener("click", () => openPost(post.post_id));
+            grid.appendChild(card);
+        });
+    }
+
+    async function openPost(postId) {
+        const token = localStorage.getItem("blog_access_token");
+
+        if (!token) {
+            showError("Please log in first.");
+            return;
+        }
+
+        clearError();
+
+        try {
+            const response = await fetch(`/user/dashboard/posts/${postId}`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.detail || "Unable to open the post.");
+            }
+
+            document.getElementById("modalTitle").textContent =
+                data.post.title;
+
+            document.getElementById("modalContent").textContent =
+                data.post.content;
+
+            document.getElementById("modalDate").textContent =
+                new Date(data.post.created_at).toLocaleString();
+
+            document.getElementById("modalLikes").textContent =
+                `❤️ ${data.likes.length} Likes`;
+
+            document.getElementById("modalCommentsCount").textContent =
+                `💬 ${data.comments.length} Comments`;
+
+            const image = document.getElementById("modalImage");
+
+            if (data.post.image) {
+                image.src = data.post.image;
+                image.style.display = "block";
+            } else {
+                image.removeAttribute("src");
+                image.style.display = "none";
+            }
+
+            renderLikeUsers(data.likes);
+            renderComments(data.comments);
+
+            document.getElementById("postModal").classList.add("show");
+        } catch (error) {
+            showError(error.message);
+        }
+    }
+
+    function renderLikeUsers(users) {
+        const container = document.getElementById("likeUsers");
+
+        if (!users.length) {
+            container.innerHTML = '<div class="empty">No likes yet.</div>';
+            return;
+        }
+
+        container.innerHTML = users.map(user => `
+            <div class="activity-item">❤️ ${escapeHtml(user.username)}</div>
+        `).join("");
+    }
+
+    function renderComments(comments) {
+        const container = document.getElementById("comments");
+
+        if (!comments.length) {
+            container.innerHTML = '<div class="empty">No comments yet.</div>';
+            return;
+        }
+
+        container.innerHTML = comments.map(comment => `
+            <div class="activity-item">
+                <strong>${escapeHtml(comment.username)}</strong>
+                <div>${escapeHtml(comment.text)}</div>
+                <span class="activity-time">
+                    ${new Date(comment.created_at).toLocaleString()}
+                </span>
+            </div>
+        `).join("");
+    }
+
+    function closePost() {
+        document.getElementById("postModal").classList.remove("show");
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
+    function escapeAttribute(value) {
+        return escapeHtml(value);
+    }
+
+
+    // =========================================================
+    // SCHEDULED PUBLISHING UI
+    // =========================================================
+
+    const publishOptions = document.querySelectorAll(
+        'input[name="publishOption"]'
+    );
+
+    const scheduleFields = document.getElementById("scheduleFields");
+    const scheduleDate = document.getElementById("scheduleDate");
+    const scheduleTime = document.getElementById("scheduleTime");
+
+    function updateScheduleFields() {
+        const selectedOption = document.querySelector(
+            'input[name="publishOption"]:checked'
+        );
+
+        if (selectedOption && selectedOption.value === "3") {
+            scheduleFields.style.display = "flex";
+            scheduleDate.required = true;
+            scheduleTime.required = true;
+        } else {
+            scheduleFields.style.display = "none";
+            scheduleDate.required = false;
+            scheduleTime.required = false;
+        }
+    }
+
+    publishOptions.forEach(option => {
+        option.addEventListener("change", updateScheduleFields);
+    });
+
+    updateScheduleFields();
+
+    // =========================================================
+    // CREATE POST
+    // =========================================================
+
+    document.getElementById("createPostForm").addEventListener(
+        "submit",
+        async event => {
+            event.preventDefault();
+
+            clearError();
+
+            const token = localStorage.getItem("blog_access_token");
+
+            if (!token) {
+                showError("Please log in before creating a post.");
+                return;
+            }
+
+            const title = document.getElementById("postTitle").value.trim();
+            const content = document.getElementById("postContent").value.trim();
+            const image = document.getElementById("postImage").files[0];
+
+            const selectedOption = document.querySelector(
+                'input[name="publishOption"]:checked'
+            );
+
+            const publishOption = selectedOption
+                ? selectedOption.value
+                : "1";
+
+            if (!title || !content) {
+                showError("Title and content are required.");
+                return;
+            }
+
+            const formData = new FormData();
+
+            formData.append("title", title);
+            formData.append("content", content);
+            formData.append("publish_option", publishOption);
+
+            if (image) {
+                formData.append("image", image);
+            }
+
+            if (publishOption === "3") {
+                const date = scheduleDate.value;
+                const time = scheduleTime.value;
+
+                if (!date || !time) {
+                    showError(
+                        "Please select both a schedule date and schedule time."
+                    );
+                    return;
+                }
+
+                const scheduledDateTime = new Date(
+                    `${date}T${time}:00`
+                );
+
+                if (scheduledDateTime <= new Date()) {
+                    showError(
+                        "Scheduled date and time must be in the future."
+                    );
+                    return;
+                }
+
+                // Send a timezone-free datetime because the backend
+                // interprets it as IST.
+                formData.append(
+                    "scheduled_at",
+                    `${date}T${time}:00`
+                );
+            }
+
+            const button = document.getElementById("createPostButton");
+            const originalButtonText = button.textContent;
+
+            button.disabled = true;
+            button.textContent = "Creating...";
+
+            try {
+                const response = await fetch("/posts", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail || "Unable to create post."
+                    );
+                }
+
+                const optionNames = {
+                    "1": "published",
+                    "2": "saved as a draft",
+                    "3": "scheduled"
+                };
+
+                alert(
+                    `Post ${optionNames[publishOption]} successfully.`
+                );
+
+                document.getElementById("createPostForm").reset();
+
+                document.querySelector(
+                    'input[name="publishOption"][value="1"]'
+                ).checked = true;
+
+                updateScheduleFields();
+
+                await loadDashboard(token);
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                button.disabled = false;
+                button.textContent = originalButtonText;
+            }
+        }
+    );
+
+
+    document.getElementById("postModal").addEventListener("click", event => {
+        if (event.target.id === "postModal") {
+            closePost();
+        }
+    });
+
+    window.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            closePost();
+        }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+        loadDashboard();
+        setInterval(() => {
+            if (localStorage.getItem("blog_access_token")) {
+                loadNotifications();
+            }
+        }, 30000);
+    });
+
+    document.addEventListener("click", event => {
+        const wrap = document.getElementById("notificationWrap");
+
+        if (
+            wrap &&
+            !wrap.contains(event.target)
+        ) {
+            document.getElementById("notificationDropdown").classList.remove("show");
+        }
+    });
+
+  
+    const authParams = new URLSearchParams(window.location.search);
+    const googleToken = authParams.get("token");
+
+    if (googleToken) {
+       
+        localStorage.removeItem("blog_access_token");
+
+        
+        localStorage.setItem("blog_access_token", googleToken);
+
+        
+        window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+        );
+
+    
+        window.location.reload();
+    }
+
+    function loginWithGoogle() {
+        window.location.href = "/auth/login/auth0";
+    }
+</script>
+</body>
+</html>
