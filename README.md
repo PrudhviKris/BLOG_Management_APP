@@ -1,491 +1,145 @@
-/canvas
+# 📝 Blog Management System
 
-# 🚀 Blog Management System
+A full-stack blogging platform built with **FastAPI** and **SQLAlchemy**. Users can sign in with email, Google or Facebook, write posts with images, save drafts or schedule publishing, interact through likes and comments, get notifications, subscribe to plans with invoices, and ask an AI assistant questions about the platform.
 
-> A full-featured Blog Management System built with **FastAPI**, supporting **JWT authentication, Google OAuth, Facebook OAuth, blog scheduling, subscriptions, billing, invoices, notifications, and an AI-powered RAG FAQ system**.
+![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688) ![Tests](https://img.shields.io/badge/tests-pytest-brightgreen) ![License](https://img.shields.io/badge/status-active-success)
 
----
+## ✨ Features
 
-## 🎯 Project Overview
+| Area | What you get |
+|---|---|
+| 🔐 Authentication | Email + password, Google OAuth, Facebook OAuth (providers are optional), JWT access tokens, bcrypt hashing |
+| 📝 Posts | Create, edit, delete, search and paginate; JPEG / PNG / WebP uploads up to 5 MB, validated by file content |
+| 📅 Publishing | Publish now, save as draft, or schedule for a future time. A background job publishes due posts. Drafts are private to the author |
+| 💬 Social | Comments and likes on published posts, no duplicate likes, email alerts to the author |
+| 🔔 Notifications | In-app notifications for likes, comments and published scheduled posts, with unread count |
+| 💳 Subscriptions | Basic / Premium / Pro plans with enforced limits on posts, likes and comments |
+| 🧾 Billing | Billing history and PDF invoice generation (payment is simulated) |
+| 🤖 AI assistant | RAG over the FAQ knowledge base (Qdrant + sentence-transformers + Ollama), with automatic fallback to a keyword FAQ |
+| 📊 Dashboard | Per-user stats, per-post likes and comments, notifications panel, post creation form |
 
-This project is a backend-driven Blog Management System where users can authenticate, create and manage blog posts, interact with content, manage subscriptions, and use an AI-powered FAQ system.
+## 🏗️ Architecture
 
-```text
-🔐 Authenticate
-     ↓
-📝 Create & Manage Posts
-     ↓
-🖼️ Upload Images
-     ↓
-📅 Draft / Publish / Schedule
-     ↓
-💬 Interact with Posts
-     ↓
-💳 Manage Subscription & Billing
-     ↓
-🤖 Ask AI Questions
+```
+Browser dashboard (HTML/JS)
+          │  JWT bearer token
+          ▼
+   FastAPI  (main.py)
+   ├── auth.py        JWT + password hashing
+   ├── plans.py       subscription limit checks
+   ├── media_utils.py safe image storage
+   ├── scheduler.py   APScheduler job → publishes due posts
+   ├── invoice.py     PDF invoices (ReportLab)
+   ├── email_utils.py SMTP notifications (background tasks)
+   └── RAG/           embeddings + Qdrant vector store + Ollama
+          │
+          ▼
+   SQLite via SQLAlchemy  (any SQLAlchemy URL through DATABASE_URL)
+```
 
-✨ Features
-ModuleFeatures🔐 AuthenticationLocal authentication, Google OAuth, Facebook OAuth📝 PostsCreate, update, delete and manage posts📅 PublishingDraft, publish immediately and schedule posts🖼️ MediaUpload and manage post images💬 SocialComments and likes🔔 NotificationsUser notification system💳 SubscriptionsSubscription plans and usage limits🧾 BillingBilling history and invoice generation📧 EmailEmail-related functionality🤖 AIRAG-based AI FAQ system
-🏗️ System Architecture
-                         ┌───────────────┐
-                         │     USER      │
-                         └───────┬───────┘
-                                 │
-                                 ▼
-                      ┌────────────────────┐
-                      │     DASHBOARD      │
-                      └─────────┬──────────┘
-                                │
-                                ▼
-                     ┌──────────────────────┐
-                     │    FASTAPI SERVER    │
-                     └──────────┬───────────┘
-                                │
-        ┌───────────────┬───────┼────────┬───────────────┐
-        ▼               ▼       ▼        ▼               ▼
-   Authentication    Posts    Social    Billing         AI/RAG
-        │               │       │        │               │
-        └───────────────┴───────┴────────┴───────────────┘
-                                │
-                                ▼
-                        ┌───────────────┐
-                        │   DATABASE    │
-                        │    SQLite     │
-                        └───────────────┘
+**Post lifecycle:** `draft` → `published`, or `scheduled` → (at `scheduled_at`) → `published`. Only `published` posts appear in the public feed and can be liked or commented on.
 
-🔐 Authentication System
-The application supports three authentication methods.
+## 🔌 API overview
 
-                        AUTHENTICATION
-                              │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-           LOCAL            GOOGLE         FACEBOOK
-              │               │               │
-              ▼               ▼               ▼
-       Email + Password      OAuth           OAuth
-              │               │               │
-              └───────────────┼───────────────┘
-                              ▼
-                       FIND / CREATE USER
-                              ▼
-                         GENERATE JWT
-                              ▼
-                          DASHBOARD
+Interactive docs are at `/docs` once the server is running.
 
-Authentication Endpoints
-MethodEndpointRegisterPOST /auth/registerLoginPOST /auth/loginGoogle LoginGET /auth/google/loginGoogle CallbackGET /auth/google/callbackFacebook LoginGET /auth/facebook/loginFacebook CallbackGET /auth/facebook/callback
-📝 Blog Publishing System
-The application supports three publishing options.
+| Group | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/google/login`, `GET /auth/facebook/login` (+ `/callback` for each) |
+| Posts | `GET /posts` (search, pagination), `GET /posts/mine?status=`, `GET /posts/{id}`, `POST /posts`, `PUT /posts/{id}`, `DELETE /posts/{id}` |
+| Social | `POST /posts/{id}/comments`, `GET /posts/{id}/comments`, `POST` / `DELETE /posts/{id}/like` |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read` |
+| Subscriptions | `GET /subscriptions/plans`, `POST /subscriptions/subscribe/{plan_id}`, `GET /subscriptions/me`, `GET /billing/history` |
+| Dashboard | `GET /user/dashboard`, `GET /user/dashboard/posts/{id}` |
+| AI | `GET /ai/faqs`, `POST /ai/chat` |
+| System | `GET /health` |
 
-                    ┌────────────────┐
-                    │  CREATE POST   │
-                    └───────┬────────┘
-                            │
-          ┌─────────────────┼─────────────────┐
-          ▼                 ▼                 ▼
-    PUBLISH NOW        SAVE DRAFT        SCHEDULE
-          │                 │                 │
-          ▼                 ▼                 ▼
-      PUBLISHED           DRAFT          SCHEDULED
-                                                │
-                                                ▼
-                                       SCHEDULED TIME
-                                                │
-                                                ▼
-                                           PUBLISHED
+`POST /posts` takes form fields `title`, `content`, optional `image`, `publish_option` (`1` publish, `2` draft, `3` schedule) and `scheduled_at` (required for option 3).
 
-Publish Now
-Create Post → Status: Published → published_at: Current Time
+## 💳 Plans
 
+| Plan | Price | Posts | Likes | Comments |
+|---|---|---|---|---|
+| Basic | 0 | 2 | 10 | 5 |
+| Premium | 499 | 5 | 50 | 25 |
+| Pro | 999 | Unlimited | Unlimited | Unlimited |
 
-Save as Draft
-Create Post → Status: Draft
+Run `python seed_plans.py` to create or update these plans.
 
+## 🚀 Quick start
 
-Schedule Post
-Create Post
-    ↓
-Select Future Date & Time
-    ↓
-Status: Scheduled
-    ↓
-Wait Until scheduled_at
-    ↓
-Automatically Publish
-    ↓
-Status: Published
-
-💬 Social Features
-Comments
-User
-  ↓
-Select Published Post
-  ↓
-Write Comment
-  ↓
-Store Comment
-  ↓
-Display Comment
-
-Likes
-User
-  ↓
-Like Post
-  ↓
-Check Existing Like
-  ├── Already Liked → Prevent Duplicate
-  │
-  └── Not Liked
-          ↓
-       Save Like
-
-Notifications
-Application Event
-       ↓
-Create Notification
-       ↓
-Store in Database
-       ↓
-User Retrieves Notification
-       ↓
-Mark as Read
-
-💳 Subscription & Billing System
-         USER
-           │
-           ▼
-    CHOOSE A PLAN
-           │
-           ▼
-   CREATE BILLING RECORD
-           │
-           ▼
-    GENERATE TRANSACTION
-           │
-           ▼
-     GENERATE INVOICE
-           │
-           ▼
-     BILLING HISTORY
-
-Subscription plans can define limits such as:
-
-
-Plan name
-
-Price
-
-Post limits
-
-Image limits
-
-Like limits
-
-Comment limits
-🤖 AI-Powered RAG FAQ System
-The project includes a Retrieval-Augmented Generation (RAG) system.
-
-      KNOWLEDGE / DOCUMENTS
-                │
-                ▼
-       DOCUMENT PROCESSING
-                │
-                ▼
-         CREATE EMBEDDINGS
-                │
-                ▼
-           VECTOR STORE
-                │
-                ▼
-          USER QUESTION
-                │
-                ▼
-        SIMILARITY SEARCH
-                │
-                ▼
-       RELEVANT CONTEXT
-                │
-                ▼
-            AI MODEL
-                │
-                ▼
-        GENERATED ANSWER
-
-The RAG system retrieves relevant information from the knowledge base before generating an answer.
-📂 Project Structure
-BLOG_Management_APP/
-│
-├── main.py                 # Main FastAPI application
-├── auth.py                 # Authentication logic
-├── models.py               # Database models
-├── schemas.py              # Request and response schemas
-├── database.py             # Database configuration
-├── settings.py             # Application settings
-│
-├── ai_faq.py               # AI FAQ functionality
-├── email_utils.py          # Email utilities
-├── invoice.py              # Invoice generation
-│
-├── assign_basic.py         # Basic plan assignment
-├── seed_plans.py           # Subscription plan setup
-│
-├── migrate_posts.py        # Post database migration
-├── migrate_users.py        # User database migration
-├── update_db.py            # Database updates
-│
-├── RAG/
-│   ├── __init__.py
-│   ├── documents.py
-│   ├── embeddings.py
-│   ├── index_knowledge.py
-│   ├── service.py
-│   └── vector_store.py
-│
-├── dashboard/
-│   ├── index.html
-│   ├── FAQs.html
-│   └── ai.html
-│
-├── media/
-│   ├── posts/
-│   └── invoices/
-│
-├── rag_data/
-│
-├── requirements.txt
-├── .env.example
-└── .gitignore
-
-🛠️ Technology Stack
-Backend
-
-Python
-
-FastAPI
-
-SQLAlchemy
-
-Pydantic
-Database
-
-SQLite
-Authentication
-
-JWT
-
-Google OAuth
-
-Facebook OAuth
-
-Session Middleware
-AI
-
-Retrieval-Augmented Generation (RAG)
-
-Embeddings
-
-Vector Store
-Other
-
-Email functionality
-
-Invoice generation
-
-File uploads
-
-Scheduled publishing
-🚀 Installation
-1. Clone the Repository
-
+```bash
 git clone https://github.com/PrudhviKris/BLOG_Management_APP.git
-
-
-2. Enter the Project
-
 cd BLOG_Management_APP
-
-
-3. Create a Virtual Environment
-
-python -m venv venv
-
-
-4. Activate the Virtual Environment
-Windows PowerShell
-
-venv\Scripts\Activate.ps1
-
-
-Windows CMD
-
-venv\Scripts\activate
-
-
-5. Install Dependencies
-
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-
-6. Configure Environment Variables
-Create a .env file based on .env.example.
-Example:
-
-
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GOOGLE_CALLBACK_URL=https://your-ngrok-domain/auth/google/callback
-
-FACEBOOK_APP_ID=your_facebook_app_id
-FACEBOOK_APP_SECRET=your_facebook_app_secret
-FACEBOOK_CALLBACK_URL=https://your-ngrok-domain/auth/facebook/callback
-
-SESSION_SECRET_KEY=your_secure_secret_key
-
-⚠️ Never upload your real .env file or API secrets to GitHub.
-▶️ Running the Application
-Start the FastAPI server:
-
-
+cp .env.example .env                              # then edit the values
+python seed_plans.py
 uvicorn main:app --reload
+```
 
+Open http://127.0.0.1:8000/dashboard, API docs at http://127.0.0.1:8000/docs.
 
-Application:
+### Configuration
 
-http://127.0.0.1:8000
+All settings live in `.env` (see `.env.example`).
 
+| Variable | Purpose |
+|---|---|
+| `JWT_SECRET_KEY` | Signs login tokens. If unset, a temporary key is generated and logins reset on restart |
+| `SESSION_SECRET_KEY`, `SESSION_HTTPS_ONLY` | OAuth session cookie (set HTTPS-only to `true` in production) |
+| `DATABASE_URL` | Defaults to `sqlite:///./blog.db` |
+| `APP_TIMEZONE` | Zone for schedule times, default `Asia/Kolkata` |
+| `GOOGLE_*`, `FACEBOOK_*` | Optional OAuth credentials; leave blank to disable that provider |
+| `SMTP_*` | Email delivery (Mailtrap sandbox by default) |
 
-Swagger API Documentation:
+Never commit `.env` or real secrets.
 
-http://127.0.0.1:8000/docs
+### Social login locally with ngrok
 
-
-🌐 OAuth Development with ngrok
-For local OAuth development, ngrok exposes the local FastAPI server to the internet.
-
-Internet
-   │
-   ▼
-ngrok HTTPS URL
-   │
-   ▼
-localhost:8000
-   │
-   ▼
-FastAPI Application
-
-Run:
-
-
+```bash
 ngrok http 8000
+```
 
+Set the callback URLs in `.env` and in the Google / Facebook consoles to match exactly, for example `https://<your-domain>/auth/google/callback`.
 
-Example callback URLs:
+### AI assistant (optional)
 
-https://your-ngrok-domain.ngrok-free.dev/auth/google/callback
+`pip install -r requirements-rag.txt`, run `python -m RAG.index_knowledge`, and start [Ollama](https://ollama.com) with `llama3.2:3b`. Without these, `/ai/chat` answers from the built-in keyword FAQ.
 
-https://your-ngrok-domain.ngrok-free.dev/auth/facebook/callback
+## 🧪 Tests and CI
 
-The callback URLs must match exactly in:
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
+Tests cover auth, draft / scheduled / published visibility, the scheduler, plan limits, ownership checks, notifications, image validation and the AI fallback. GitHub Actions runs them on every push.
 
-Application .env
+## 🐳 Docker
 
-Google OAuth configuration
+```bash
+docker build -t blog-app .
+docker run -p 8000:8000 --env-file .env blog-app
+```
 
-Facebook OAuth configuration
-🔒 Security
-The project implements important security concepts including:
+## 🔒 Security notes
 
+- Passwords hashed with bcrypt; JWT secret read from the environment
+- Upload type is verified from file content, extension chosen server-side
+- Drafts and scheduled posts are hidden from everyone but the author
+- OAuth accounts never silently merge with an existing email
+- Error responses do not expose internals
 
-Password hashing
+## 🗺️ Roadmap
 
-JWT authentication
+- PostgreSQL + Alembic migrations
+- Refresh tokens, email verification, password reset
+- HttpOnly-cookie sessions for the dashboard
+- Roles and an admin dashboard
+- Real payment provider
+- Redis caching and a task queue
 
-Google OAuth
+## 👤 Author
 
-Facebook OAuth
-
-OAuth state validation
-
-CSRF protection
-
-Environment variables for secrets
-
-Unique user and provider IDs
-
-Duplicate-like prevention
-Sensitive values should never be committed to GitHub:
-
-Google Client Secret
-Facebook App Secret
-Session Secret Key
-SMTP Password
-JWT Secret
-
-🔮 Future Improvements
-
-PostgreSQL or MySQL for production
-
-Alembic migrations
-
-Redis caching
-
-Dedicated background task queue
-
-Refresh tokens
-
-Email verification
-
-Password reset
-
-Role-based authorization
-
-Admin dashboard
-
-Automated testing
-
-Docker deployment
-
-CI/CD pipeline
-
-Production deployment
-👨‍💻 What I Implemented
-Authentication
-      │
-      ├── Local Login
-      ├── Google OAuth
-      ├── Facebook OAuth
-      └── JWT Authentication
-
-Blog Management
-      │
-      ├── Create Posts
-      ├── Upload Images
-      ├── Draft Posts
-      ├── Publish Immediately
-      └── Schedule Publishing
-
-Social Features
-      │
-      ├── Comments
-      ├── Likes
-      └── Notifications
-
-Business Features
-      │
-      ├── Subscription Plans
-      ├── Billing History
-      └── Invoice Generation
-
-AI Features
-      │
-      ├── RAG Knowledge Base
-      ├── Embeddings
-      ├── Vector Search
-      └── AI FAQ
-
-👤 Author
-Prudhvi Krishna
-GitHub: https://github.com/PrudhviKris
+**Prudhvi Krishna** · [github.com/PrudhviKris](https://github.com/PrudhviKris)
