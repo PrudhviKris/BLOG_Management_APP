@@ -1,3 +1,5 @@
+import os
+
 import requests
 
 from RAG.vector_store import search_documents
@@ -7,11 +9,14 @@ from RAG.vector_store import search_documents
 # CONFIGURATION
 # ============================================================
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://127.0.0.1:11434/api/generate"
+)
 
-OLLAMA_MODEL = "llama3.2:3b"
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 
-RELEVANCE_THRESHOLD = 0.50
+RELEVANCE_THRESHOLD = float(os.getenv("RAG_RELEVANCE_THRESHOLD", "0.50"))
 
 
 # ============================================================
@@ -164,4 +169,4 @@ if __name__ == "__main__":
         answer = ask_ai(question)
 
         print("\nAI ANSWER:")
-        print(answer)
+        print(answer)

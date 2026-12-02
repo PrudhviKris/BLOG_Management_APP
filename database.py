@@ -1,13 +1,21 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 
-DATABASE_URL = "sqlite:///./blog.db"
+# Defaults to the local SQLite file; set DATABASE_URL to use another database.
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./blog.db")
 
+_connect_args = (
+    {"check_same_thread": False}
+    if DATABASE_URL.startswith("sqlite")
+    else {}
+)
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False}
+    connect_args=_connect_args
 )
 
 
@@ -27,4 +35,4 @@ def get_db():
     try:
         yield db
     finally:
-        db.close()
+        db.close()

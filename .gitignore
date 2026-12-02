@@ -21,3 +21,8 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+# Generated at runtime (rebuild the index with: python -m RAG.index_knowledge)
+rag_data/
+media/posts/
+media/invoices/
+.pytest_cache/

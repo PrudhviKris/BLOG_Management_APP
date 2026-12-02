@@ -1,0 +1,32 @@
+# Blog_APP: API + optional local LLM (Ollama) for the AI assistant.
+#   docker compose up --build
+#   docker compose exec app python -m RAG.index_knowledge     # build the vector index once
+#   docker compose exec ollama ollama pull llama3.2:3b        # download the model once
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/blog.db
+      OLLAMA_URL: http://ollama:11434/api/generate
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/app/data
+      - media:/app/media
+      - rag_data:/app/rag_data
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "11434:11434"
+
+volumes:
+  app_data:
+  media:
+  rag_data:
+  ollama_models:
