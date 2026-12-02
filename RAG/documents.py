@@ -535,4 +535,50 @@ FAQ_DOCUMENTS = [
             "issues related to the Blog Management System."
         ),
     },
+    # =========================================================
+    # DRAFTS, SCHEDULING & IN-APP NOTIFICATIONS
+    # =========================================================
+
+    {
+        "id": 51,
+        "question": "Can I save a post as a draft?",
+        "answer": (
+            "Yes. When creating a post, choose Save as Draft. Drafts "
+            "are private: only you can see them, and they do not "
+            "appear in the public post feed until you publish them."
+        ),
+    },
+
+    {
+        "id": 52,
+        "question": "How do I schedule a post?",
+        "answer": (
+            "When creating a post, choose Schedule Post and pick a "
+            "future date and time. The post stays private until that "
+            "time, then a background job publishes it automatically "
+            "and you receive a notification."
+        ),
+    },
+
+    {
+        "id": 53,
+        "question": "Where can I see my notifications?",
+        "answer": (
+            "Open the dashboard and click the bell icon, or scroll to "
+            "the Notifications section. You get in-app notifications "
+            "when someone likes or comments on your post, when you "
+            "subscribe to a plan, and when a scheduled post is "
+            "published. Unread notifications are highlighted."
+        ),
+    },
+
+    {
+        "id": 54,
+        "question": "What are the limits of each subscription plan?",
+        "answer": (
+            "Basic is free and allows 2 posts, 10 likes and 5 "
+            "comments. Premium costs 499 and allows 5 posts, 50 likes "
+            "and 25 comments. Pro costs 999 and has no limits."
+        ),
+    },
 ]

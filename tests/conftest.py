@@ -7,6 +7,9 @@ _tmp = Path(tempfile.mkdtemp(prefix="blog_test_"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["JWT_SECRET_KEY"] = "test-only-jwt-secret-key-with-32-chars-minimum"
 os.environ["SESSION_SECRET_KEY"] = "test-only-session-secret-key"
+# Keep tests fast and offline: no background scheduler, no ML model / LLM.
+os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["AI_ASSISTANT_MODE"] = "faq"
 os.environ.setdefault("GOOGLE_CLIENT_ID", "test-google-id")
 os.environ.setdefault("GOOGLE_CLIENT_SECRET", "test-google-secret")
 os.environ.setdefault("GOOGLE_CALLBACK_URL", "http://testserver/auth/google/callback")

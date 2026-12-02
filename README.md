@@ -27,7 +27,8 @@ Browser dashboard (HTML/JS)
    FastAPI  (main.py)
    ├── auth.py        JWT + password hashing
    ├── plans.py       subscription limit checks
-   ├── media_utils.py safe image storage
+   ├── notification_utils.py  in-app notifications
+   ├── ai_assistant.py  RAG answers with keyword-FAQ fallback
    ├── scheduler.py   APScheduler job → publishes due posts
    ├── invoice.py     PDF invoices (ReportLab)
    ├── email_utils.py SMTP notifications (background tasks)
@@ -105,23 +106,25 @@ Set the callback URLs in `.env` and in the Google / Facebook consoles to match e
 
 ### AI assistant (optional)
 
-`pip install -r requirements-rag.txt`, run `python -m RAG.index_knowledge`, and start [Ollama](https://ollama.com) with `llama3.2:3b`. Without these, `/ai/chat` answers from the built-in keyword FAQ.
+Install [Ollama](https://ollama.com), run `ollama pull llama3.2:3b`, and keep Ollama running. The knowledge base (`RAG/documents.py`) is indexed into Qdrant automatically when the app starts. If Ollama is not running, `/ai/chat` answers from the built-in keyword FAQ instead. Set `AI_ASSISTANT_MODE=faq` to always use the keyword FAQ.
 
-## 🧪 Tests and CI
+## 🧪 Tests
 
 ```bash
 pip install -r requirements-dev.txt
 pytest
 ```
 
-Tests cover auth, draft / scheduled / published visibility, the scheduler, plan limits, ownership checks, notifications, image validation and the AI fallback. GitHub Actions runs them on every push.
+Tests cover auth, draft / scheduled / published visibility, the scheduler, plan limits, ownership checks, notifications, image validation, the dashboard and the AI chat (in keyword-FAQ mode, so no model is needed).
 
 ## 🐳 Docker
 
 ```bash
-docker build -t blog-app .
-docker run -p 8000:8000 --env-file .env blog-app
+docker compose up --build                                  # app + Ollama
+docker compose exec ollama ollama pull llama3.2:3b         # download the model once
 ```
+
+Or just the app: `docker build -t blog-app . && docker run -p 8000:8000 --env-file .env blog-app`.
 
 ## 🔒 Security notes
 
@@ -138,6 +141,7 @@ docker run -p 8000:8000 --env-file .env blog-app
 - HttpOnly-cookie sessions for the dashboard
 - Roles and an admin dashboard
 - Real payment provider
+- GitHub Actions CI
 - Redis caching and a task queue
 
 ## 👤 Author

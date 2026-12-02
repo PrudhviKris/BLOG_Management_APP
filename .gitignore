@@ -26,3 +26,6 @@ rag_data/
 media/posts/
 media/invoices/
 .pytest_cache/
+
+# Local Claude Code settings
+.claude/

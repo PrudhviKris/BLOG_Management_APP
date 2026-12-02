@@ -4,7 +4,6 @@ from sqlalchemy import (
     String,
     Text,
     ForeignKey,
-    DateTime,
     UniqueConstraint,
     Float,
     Boolean
@@ -13,7 +12,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
-from database import Base
+from database import Base, UTCDateTime as DateTime
 
 
 

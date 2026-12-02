@@ -1,6 +1,8 @@
 import os
 
-from sqlalchemy import create_engine
+from datetime import timezone
+
+from sqlalchemy import DateTime, TypeDecorator, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 
@@ -35,4 +37,23 @@ def get_db():
     try:
         yield db
     finally:
-        db.close()
+        db.close()
+
+class UTCDateTime(TypeDecorator):
+    """Stores naive UTC; returns timezone-aware UTC so API times end in +00:00.
+
+    Without this, browsers read our UTC timestamps as local time.
+    """
+
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and value.tzinfo is not None:
+            value = value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
+
+    def process_result_value(self, value, dialect):
+        if value is not None and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value
