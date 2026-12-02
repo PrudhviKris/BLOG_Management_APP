@@ -130,3 +130,37 @@ def search_documents(
     ).points
 
     return results
+
+# ---------------------------------------------------------
+# KEEP THE INDEX IN SYNC WITH THE KNOWLEDGE BASE
+# ---------------------------------------------------------
+
+def sync_knowledge_index():
+    """
+    Create the collection if needed and (re)index every FAQ document.
+
+    Document ids are fixed, so re-running only overwrites existing points.
+    Safe to call on every startup; the knowledge base is small.
+    """
+
+    from RAG.documents import FAQ_DOCUMENTS
+
+    existing = [c.name for c in client.get_collections().collections]
+
+    if COLLECTION_NAME not in existing:
+        client.create_collection(
+            collection_name=COLLECTION_NAME,
+            vectors_config=VectorParams(
+                size=get_embedding_dimension(),
+                distance=Distance.COSINE,
+            ),
+        )
+
+    for document in FAQ_DOCUMENTS:
+        add_document(
+            document_id=document["id"],
+            question=document["question"],
+            answer=document["answer"],
+        )
+
+    return len(FAQ_DOCUMENTS)

@@ -123,4 +123,33 @@ def get_current_user(
     if user is None:
         raise credentials_exception
 
-    return user
+    return user
+
+optional_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(
+        optional_bearer_scheme
+    ),
+    db: Session = Depends(get_db)
+):
+    """Return the logged-in user, or None for anonymous/invalid tokens."""
+
+    if credentials is None:
+        return None
+
+    try:
+        payload = jwt.decode(
+            credentials.credentials,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+        user_id = payload.get("sub")
+    except JWTError:
+        return None
+
+    if user_id is None:
+        return None
+
+    return db.query(User).filter(User.id == int(user_id)).first()

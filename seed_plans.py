@@ -1,49 +1,17 @@
-from database import SessionLocal
-from models import SubscriptionPlan
+"""Create or update the Basic / Premium / Pro plans to match plans.DEFAULT_PLANS.
+
+Run with: python seed_plans.py
+"""
+
+from database import Base, SessionLocal, engine
+from plans import seed_plans
 
 
-db = SessionLocal()
-
-plans = [
-    {
-        "name": "Basic",
-        "price": 0,
-        "max_posts": 1,
-        "max_images_per_post": 1,
-        "max_likes": 10,
-        "max_comments": 5
-    },
-    {
-        "name": "Premium",
-        "price": 499,
-        "max_posts": 2,
-        "max_images_per_post": 2,
-        "max_likes": 50,
-        "max_comments": 25
-    },
-    {
-        "name": "Pro",
-        "price": 999,
-        "max_posts": None,
-        "max_images_per_post": None,
-        "max_likes": None,
-        "max_comments": None
-    }
-]
-
-for plan_data in plans:
-
-    existing = db.query(
-        SubscriptionPlan
-    ).filter(
-        SubscriptionPlan.name == plan_data["name"]
-    ).first()
-
-    if not existing:
-        plan = SubscriptionPlan(**plan_data)
-        db.add(plan)
-
-db.commit()
-db.close()
-
-print("Subscription plans created successfully.")
+if __name__ == "__main__":
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_plans(db, update_existing=True)
+    finally:
+        db.close()
+    print("Subscription plans created/updated successfully.")
