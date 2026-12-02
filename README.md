@@ -1,58 +1,145 @@
-# Blog_APP: Blog Management System with an AI Assistant
+# 📝 Blog Management System
 
-A FastAPI blogging platform with JWT and OAuth (Google, Facebook) sign-in, subscription plans with post limits, notifications, invoices, and a RAG-based assistant that answers questions about the app using a local LLM.
+A full-stack blogging platform built with **FastAPI** and **SQLAlchemy**. Users can sign in with email, Google or Facebook, write posts with images, save drafts or schedule publishing, interact through likes and comments, get notifications, subscribe to plans with invoices, and ask an AI assistant questions about the platform.
 
-| Layer | Stack |
+![Python](https://img.shields.io/badge/Python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688) ![Tests](https://img.shields.io/badge/tests-pytest-brightgreen) ![License](https://img.shields.io/badge/status-active-success)
+
+## ✨ Features
+
+| Area | What you get |
 |---|---|
-| API | Python, FastAPI, SQLAlchemy, Pydantic v2 |
-| Auth | JWT (python-jose), bcrypt, Authlib (Google and Facebook OAuth 2.0) |
-| Database | SQLite by default (`DATABASE_URL` to change) |
-| AI assistant | sentence-transformers (`all-MiniLM-L6-v2`), Qdrant (local mode), Ollama (`llama3.2:3b`) |
-| Packaging | Docker, docker-compose, GitHub Actions CI, pytest |
+| 🔐 Authentication | Email + password, Google OAuth, Facebook OAuth (providers are optional), JWT access tokens, bcrypt hashing |
+| 📝 Posts | Create, edit, delete, search and paginate; JPEG / PNG / WebP uploads up to 5 MB, validated by file content |
+| 📅 Publishing | Publish now, save as draft, or schedule for a future time. A background job publishes due posts. Drafts are private to the author |
+| 💬 Social | Comments and likes on published posts, no duplicate likes, email alerts to the author |
+| 🔔 Notifications | In-app notifications for likes, comments and published scheduled posts, with unread count |
+| 💳 Subscriptions | Basic / Premium / Pro plans with enforced limits on posts, likes and comments |
+| 🧾 Billing | Billing history and PDF invoice generation (payment is simulated) |
+| 🤖 AI assistant | RAG over the FAQ knowledge base (Qdrant + sentence-transformers + Ollama), with automatic fallback to a keyword FAQ |
+| 📊 Dashboard | Per-user stats, per-post likes and comments, notifications panel, post creation form |
 
-## Features
-- Posts with images, drafts, scheduled publishing, search and pagination.
-- Comments and likes, with in-app and email notifications.
-- Subscription plans (Basic, Premium, Pro) that limit how many posts a user can create, plus PDF invoices and billing history.
-- Personal dashboard with engagement analytics.
-- AI assistant that answers questions about the app from a curated knowledge base (see below).
+## 🏗️ Architecture
 
-## AI assistant (RAG)
-1. `RAG/documents.py` holds the knowledge base as question/answer documents.
-2. `RAG/index_knowledge.py` embeds each document with `all-MiniLM-L6-v2` (384 dimensions, normalized) and stores it in a local Qdrant collection (cosine distance).
-3. At query time `RAG/service.py` embeds the question and retrieves the top 3 documents. If the best score is below the relevance threshold (default 0.50) the assistant declines with a fixed message instead of guessing.
-4. Otherwise the retrieved context goes to a local Ollama model (default `llama3.2:3b`) with a prompt that restricts the answer to that context.
+```
+Browser dashboard (HTML/JS)
+          │  JWT bearer token
+          ▼
+   FastAPI  (main.py)
+   ├── auth.py        JWT + password hashing
+   ├── plans.py       subscription limit checks
+   ├── media_utils.py safe image storage
+   ├── scheduler.py   APScheduler job → publishes due posts
+   ├── invoice.py     PDF invoices (ReportLab)
+   ├── email_utils.py SMTP notifications (background tasks)
+   └── RAG/           embeddings + Qdrant vector store + Ollama
+          │
+          ▼
+   SQLite via SQLAlchemy  (any SQLAlchemy URL through DATABASE_URL)
+```
 
-Settings: `OLLAMA_URL`, `OLLAMA_MODEL`, `RAG_RELEVANCE_THRESHOLD` (see `.env.example`).
+**Post lifecycle:** `draft` → `published`, or `scheduled` → (at `scheduled_at`) → `published`. Only `published` posts appear in the public feed and can be liked or commented on.
 
-Build the index once: `python -m RAG.index_knowledge`.
+## 🔌 API overview
 
-> Status: this is a basic retrieval pipeline over a small curated knowledge base. There is no evaluation set yet, so no accuracy numbers are claimed.
+Interactive docs are at `/docs` once the server is running.
 
-## Quick start (local)
+| Group | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/google/login`, `GET /auth/facebook/login` (+ `/callback` for each) |
+| Posts | `GET /posts` (search, pagination), `GET /posts/mine?status=`, `GET /posts/{id}`, `POST /posts`, `PUT /posts/{id}`, `DELETE /posts/{id}` |
+| Social | `POST /posts/{id}/comments`, `GET /posts/{id}/comments`, `POST` / `DELETE /posts/{id}/like` |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read` |
+| Subscriptions | `GET /subscriptions/plans`, `POST /subscriptions/subscribe/{plan_id}`, `GET /subscriptions/me`, `GET /billing/history` |
+| Dashboard | `GET /user/dashboard`, `GET /user/dashboard/posts/{id}` |
+| AI | `GET /ai/faqs`, `POST /ai/chat` |
+| System | `GET /health` |
+
+`POST /posts` takes form fields `title`, `content`, optional `image`, `publish_option` (`1` publish, `2` draft, `3` schedule) and `scheduled_at` (required for option 3).
+
+## 💳 Plans
+
+| Plan | Price | Posts | Likes | Comments |
+|---|---|---|---|---|
+| Basic | 0 | 2 | 10 | 5 |
+| Premium | 499 | 5 | 50 | 25 |
+| Pro | 999 | Unlimited | Unlimited | Unlimited |
+
+Run `python seed_plans.py` to create or update these plans.
+
+## 🚀 Quick start
+
 ```bash
-python -m venv venv && venv\Scripts\activate        # macOS/Linux: source venv/bin/activate
+git clone https://github.com/PrudhviKris/BLOG_Management_APP.git
+cd BLOG_Management_APP
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                # fill in the keys
+cp .env.example .env                              # then edit the values
+python seed_plans.py
 uvicorn main:app --reload
 ```
-Docs at http://localhost:8000/docs.
 
-## Quick start (Docker)
+Open http://127.0.0.1:8000/dashboard, API docs at http://127.0.0.1:8000/docs.
+
+### Configuration
+
+All settings live in `.env` (see `.env.example`).
+
+| Variable | Purpose |
+|---|---|
+| `JWT_SECRET_KEY` | Signs login tokens. If unset, a temporary key is generated and logins reset on restart |
+| `SESSION_SECRET_KEY`, `SESSION_HTTPS_ONLY` | OAuth session cookie (set HTTPS-only to `true` in production) |
+| `DATABASE_URL` | Defaults to `sqlite:///./blog.db` |
+| `APP_TIMEZONE` | Zone for schedule times, default `Asia/Kolkata` |
+| `GOOGLE_*`, `FACEBOOK_*` | Optional OAuth credentials; leave blank to disable that provider |
+| `SMTP_*` | Email delivery (Mailtrap sandbox by default) |
+
+Never commit `.env` or real secrets.
+
+### Social login locally with ngrok
+
 ```bash
-cp .env.example .env
-docker compose up --build
-docker compose exec app python -m RAG.index_knowledge
-docker compose exec ollama ollama pull llama3.2:3b
+ngrok http 8000
 ```
 
-## Tests
+Set the callback URLs in `.env` and in the Google / Facebook consoles to match exactly, for example `https://<your-domain>/auth/google/callback`.
+
+### AI assistant (optional)
+
+`pip install -r requirements-rag.txt`, run `python -m RAG.index_knowledge`, and start [Ollama](https://ollama.com) with `llama3.2:3b`. Without these, `/ai/chat` answers from the built-in keyword FAQ.
+
+## 🧪 Tests and CI
+
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q
+pytest
 ```
-The tests use a temporary SQLite database and cover registration, login, password hashing, JWT validation and protected routes.
 
-## Security notes
-- Set `JWT_SECRET_KEY` and `SESSION_SECRET_KEY` in `.env`. If they are missing the app starts with a random temporary key (users are logged out on every restart) and logs a warning.
-- Never commit `.env` or the `.db` files; both are in `.gitignore`.
+Tests cover auth, draft / scheduled / published visibility, the scheduler, plan limits, ownership checks, notifications, image validation and the AI fallback. GitHub Actions runs them on every push.
+
+## 🐳 Docker
+
+```bash
+docker build -t blog-app .
+docker run -p 8000:8000 --env-file .env blog-app
+```
+
+## 🔒 Security notes
+
+- Passwords hashed with bcrypt; JWT secret read from the environment
+- Upload type is verified from file content, extension chosen server-side
+- Drafts and scheduled posts are hidden from everyone but the author
+- OAuth accounts never silently merge with an existing email
+- Error responses do not expose internals
+
+## 🗺️ Roadmap
+
+- PostgreSQL + Alembic migrations
+- Refresh tokens, email verification, password reset
+- HttpOnly-cookie sessions for the dashboard
+- Roles and an admin dashboard
+- Real payment provider
+- Redis caching and a task queue
+
+## 👤 Author
+
+**Prudhvi Krishna** · [github.com/PrudhviKris](https://github.com/PrudhviKris)
