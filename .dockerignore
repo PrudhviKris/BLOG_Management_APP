@@ -1,0 +1,15 @@
+.git
+.env
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+media/
+rag_data/
+tests/
+.pytest_cache/
+.vscode/
+.idea/

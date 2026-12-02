@@ -83,10 +83,21 @@ FACEBOOK_APP_ID = os.getenv("FACEBOOK_APP_ID")
 FACEBOOK_APP_SECRET = os.getenv("FACEBOOK_APP_SECRET")
 FACEBOOK_CALLBACK_URL = os.getenv("FACEBOOK_CALLBACK_URL")
 
-SESSION_SECRET_KEY = os.getenv(
-    "SESSION_SECRET_KEY",
-    "change-this-to-a-long-random-secret"
-)
+# Public HTTPS URL (for example an ngrok domain) used for OAuth redirects
+# when the app is opened from localhost. Leave unset to disable the redirect.
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+
+SESSION_SECRET_KEY = os.getenv("SESSION_SECRET_KEY")
+
+if not SESSION_SECRET_KEY:
+    import logging
+    import secrets as _secrets
+
+    logging.getLogger(__name__).warning(
+        "SESSION_SECRET_KEY is not set; using a temporary random key. "
+        "Set it in your .env file."
+    )
+    SESSION_SECRET_KEY = _secrets.token_urlsafe(48)
 
 if (
     not GOOGLE_CLIENT_ID
@@ -423,9 +434,9 @@ def login(
 async def google_login(request: Request):
 
     # If accessed from localhost, redirect to ngrok first
-    if "127.0.0.1" in str(request.base_url):
+    if PUBLIC_BASE_URL and "127.0.0.1" in str(request.base_url):
         return RedirectResponse(
-            "https://radial-coauthor-matador.ngrok-free.dev/auth/google/login"
+            f"{PUBLIC_BASE_URL}/auth/google/login"
         )
 
     # Actual Google OAuth starts here
@@ -542,9 +553,9 @@ async def google_callback(
 async def facebook_login(request: Request):
 
     # If opened from localhost, first move to the ngrok domain.
-    if request.url.hostname in ("127.0.0.1", "localhost"):
+    if PUBLIC_BASE_URL and request.url.hostname in ("127.0.0.1", "localhost"):
         return RedirectResponse(
-            url="https://radial-coauthor-matador.ngrok-free.dev/auth/facebook/login",
+            url=f"{PUBLIC_BASE_URL}/auth/facebook/login",
             status_code=302
         )
 
@@ -1313,4 +1324,4 @@ def unlike_post(
 
     return {
         "message": "Post unliked successfully"
-    }
+    }

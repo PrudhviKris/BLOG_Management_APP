@@ -1,3 +1,6 @@
+import logging
+import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
@@ -7,13 +10,43 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
+from dotenv import load_dotenv
+
 from database import get_db
 from models import User
 
 
-SECRET_KEY = "change-this-secret-key-in-production"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+load_dotenv()
+
+logger = logging.getLogger(__name__)
+
+
+def _load_secret_key() -> str:
+    """Read the JWT signing key from the environment.
+
+    Set JWT_SECRET_KEY in .env (generate one with
+    `python -c "import secrets; print(secrets.token_urlsafe(48))"`).
+    If it is missing we fall back to a random per-process key so the app
+    still starts in development, but every restart will log users out.
+    """
+    key = os.getenv("JWT_SECRET_KEY")
+
+    if key:
+        return key
+
+    logger.warning(
+        "JWT_SECRET_KEY is not set; using a temporary random key. "
+        "Set JWT_SECRET_KEY in your .env file."
+    )
+
+    return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = _load_secret_key()
+ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(
+    os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
+)
 
 pwd_context = CryptContext(
     schemes=["bcrypt"],
@@ -90,4 +123,4 @@ def get_current_user(
     if user is None:
         raise credentials_exception
 
-    return user
+    return user
